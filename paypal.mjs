@@ -3,11 +3,6 @@
    ================================================ */
 import { CURRENCY, money } from './catalog.mjs';
 
-/* Where PayPal sends the customer back to after approving / cancelling.
-   PayPal appends  &token=<ORDER_ID>  (and &PayerID=…) to these addresses. */
-const RETURN_URL = 'https://hajarartgallery.com/?paypal=return';
-const CANCEL_URL = 'https://hajarartgallery.com/?paypal=cancel';
-
 export function createPayPalClient({ clientId, secret, env = 'live', fetchImpl = fetch }) {
   const base = env === 'sandbox'
     ? 'https://api-m.sandbox.paypal.com'
@@ -79,8 +74,6 @@ export function createPayPalClient({ clientId, secret, env = 'live', fetchImpl =
             brand_name: 'Hajar Art Gallery',
             shipping_preference: 'GET_FROM_FILE',
             user_action: 'PAY_NOW',
-            return_url: RETURN_URL,
-            cancel_url: CANCEL_URL,
           },
         },
       });

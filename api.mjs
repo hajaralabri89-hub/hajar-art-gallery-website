@@ -58,29 +58,12 @@ function matchCatalog(order) {
   return { key, art };
 }
 
-/* PayPal returns a list of links with the order; the one with rel "approve" is the
-   PayPal-hosted checkout page. Only a real https paypal.com address is accepted. */
-function findApproveUrl(order) {
-  const links = order && Array.isArray(order.links) ? order.links : [];
-  const link = links.find((l) => l && l.rel === 'approve');
-  if (!link || typeof link.href !== 'string') return null;
-  try {
-    const url = new URL(link.href);
-    const host = url.hostname;
-    const isPayPal = host === 'paypal.com' || host.endsWith('.paypal.com');
-    return url.protocol === 'https:' && isPayPal ? url.toString() : null;
-  } catch {
-    return null;
-  }
-}
-
 const ORDER_ID_RE = /^[A-Za-z0-9_-]{5,64}$/;
 
 const MSG = {
   sold: 'This artwork has already been acquired by another collector. You have not been charged.',
   reserved: 'This artwork is currently reserved by another collector. You have not been charged.',
   paypalDown: 'We could not reach PayPal. Please try again in a moment. You have not been charged.',
-  noApproval: 'We could not open the PayPal checkout page. Please try again in a moment. You have not been charged.',
   declined: 'PayPal could not complete this payment. You have not been charged. Please try again or use another payment method.',
   unknown: 'We could not confirm your payment. Please do not pay again — check your PayPal account or contact the gallery.',
   nonEu: 'Free delivery applies to EU addresses only. For delivery outside the EU, please contact the gallery. You have not been charged.',
@@ -233,12 +216,7 @@ export function createApi({ paypal, status, config }) {
         console.error('create-order rejected by PayPal:', res.status, JSON.stringify(res.body));
         return json({ error: 'paypal', message: MSG.paypalDown }, 502);
       }
-      const approveUrl = findApproveUrl(res.body);
-      if (!approveUrl) {
-        console.error('create-order: PayPal returned no usable approval URL for order', res.body.id);
-        return json({ error: 'paypal', message: MSG.noApproval }, 502);
-      }
-      return json({ id: res.body.id, approveUrl });
+      return json({ id: res.body.id });
     },
 
     /* POST /api/paypal/capture-order  { orderID }
